@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Nebula Glide</title>
+    <style>
+        body { text-align: center; background: #111; color: white; font-family: sans-serif; }
+        canvas { border: 2px solid #555; background: #000; display: block; margin: 20px auto; }
+    </style>
+</head>
+<body>
+    <h1>Nebula Glide</h1>
+    <p>Press <strong>Space</strong> or <strong>Tap</strong> to Jump</p>
+    <canvas id="gameCanvas" width="400" height="600"></canvas>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // Game Constants
+        const gravity = 0.25;
+        const jump = -4.5;
+        let score = 0;
+        let gameActive = true;
+
+        // Player Object
+        const player = { x: 50, y: 300, w: 30, h: 30, velocity: 0 };
+
+        // Obstacles (Pipes)
+        const pipes = [];
+        const pipeWidth = 50;
+        const pipeGap = 150;
+
+        function createPipe() {
+            const minHeight = 50;
+            const maxHeight = canvas.height - pipeGap - minHeight;
+            const height = Math.floor(Math.random() * (maxHeight - minHeight + 1)) + minHeight;
+            pipes.push({ x: canvas.width, y: height, passed: false });
+        }
+
+        function update() {
+            if (!gameActive) return;
+
+            // Physics
+            player.velocity += gravity;
+            player.y += player.velocity;
+
+            // Pipe Logic
+            if (pipes.length === 0 || pipes[pipes.length - 1].x < canvas.width - 200) {
+                createPipe();
+            }
+
+            pipes.forEach((pipe, index) => {
+                pipe.x -= 2; // Scroll speed
+
+                // Collision Detection
+                if (player.x < pipe.x + pipeWidth && player.x + player.w > pipe.x &&
+                    (player.y < pipe.y || player.y + player.h > pipe.y + pipeGap)) {
+                    gameActive = false;
+                }
+
+                // Scoring
+                if (!pipe.passed && pipe.x + pipeWidth < player.x) {
+                    score++;
+                    pipe.passed = true;
+                }
+
+                // Remove off-screen pipes
+                if (pipe.x + pipeWidth < 0) pipes.splice(index, 1);
+            });
+
+            // Boundary Check
+            if (player.y + player.h > canvas.height || player.y < 0) gameActive = false;
+        }
+
+        function draw() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Draw Player
+            ctx.fillStyle = "#00FFCC";
+            ctx.fillRect(player.x, player.y, player.w, player.h);
+
+            // Draw Pipes
+            ctx.fillStyle = "#FF3366";
+            pipes.forEach(pipe => {
+                ctx.fillRect(pipe.x, 0, pipeWidth, pipe.y); // Top Pipe
+                ctx.fillRect(pipe.x, pipe.y + pipeGap, pipeWidth, canvas.height); // Bottom Pipe
+            });
+
+            // Draw Score
+            ctx.fillStyle = "white";
+            ctx.font = "24px Arial";
+            ctx.fillText(`Score: ${score}`, 20, 40);
+
+            if (!gameActive) {
+                ctx.fillText("GAME OVER - Press Space to Restart", 10, 300);
+            }
+        }
+
+        function loop() {
+            update();
+            draw();
+            requestAnimationFrame(loop);
+        }
+
+        // Input Handling
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'Space') {
+                if (!gameActive) {
+                    // Reset Game
+                    player.y = 300;
+                    player.velocity = 0;
+                    pipes.length = 0;
+                    score = 0;
+                    gameActive = true;
+                } else {
+                    player.velocity = jump;
+                }
+            }
+        });
+
+        loop();
+    </script>
+</body>
+</html>
